@@ -6,13 +6,18 @@
 """
 Author:            Kevin Street
 Created on:        2026-10-29
-Last modified on:  2026-11-10
+Last modified on:  2026-12-06
 
 Reads from git which files a repository holds, and when each was
 created and last changed. Dates follow a file through renames, a
 rename not yet committed among them, whether git moved the file or it
 was moved by hand; a file git has not seen yet was created today, and
-a file with uncommitted changes was last modified today.
+a file with uncommitted changes was last modified today. A repository
+may begin with a release snapshot of an existing project, a first
+commit whose subject starts "Release snapshot". The history behind
+that commit is kept elsewhere, so the dates of the files it brought
+stand as their headers write them, and from that commit on every date
+follows git as in any repository.
 """
 
 ########################################################################
@@ -47,8 +52,12 @@ log = logging.getLogger(__name__)
 ########################################################################
 # log.debug("Sets the marker that starts each commit in the log")
 COMMIT_MARK = "@@"
-# log.debug("Sets the log format: the marker and the author date")
-LOG_FORMAT = f"--format={COMMIT_MARK}%ad"
+# log.debug("Sets the log format: the marker, the author date and the commit's hash")
+LOG_FORMAT = f"--format={COMMIT_MARK}%ad %H"
+# log.debug("Sets how the subject of a release snapshot begins")
+SNAPSHOT_SUBJECT = "Release snapshot"
+# log.debug("Asks git for each commit with no parent: its hash, its date and its subject")
+ROOTS = ("log", "--max-parents=0", "--date=short", "--format=%H %ad %s")
 # log.debug("Sets the git binary; the PATH lookup is deliberate")
 GIT = "git"
 # log.debug("Sets how alike a moved file's text must be to count as renamed, as git's -M judges")
@@ -76,6 +85,11 @@ class History:
         modified: The date each current path was last changed.
         dirty: Paths with changes not yet committed.
         today: Today's date, for files changed but not committed.
+        snapshot: The date of the release snapshot the repository
+            begins with, or empty when it begins any other way.
+        kept_created: The paths that snapshot brought, whose created
+            dates are older than this repository.
+        kept_modified: The paths not changed since that snapshot.
     """
 
     # log.debug("Holds each path's first-added date")
@@ -86,28 +100,60 @@ class History:
     dirty: set[str] = field(default_factory=set)
     # log.debug("Holds today's date as YYYY-MM-DD")
     today: str = field(default_factory=lambda: date.today().isoformat())
+    # log.debug("Holds the date of the release snapshot the repository begins with, if it does")
+    snapshot: str = ""
+    # log.debug("Holds the paths that snapshot brought")
+    kept_created: set[str] = field(default_factory=set)
+    # log.debug("Holds the paths not changed since that snapshot")
+    kept_modified: set[str] = field(default_factory=set)
+
+    # log.debug("Defines whether a date a header writes stands, for a file a snapshot brought")
+    def _stands(self, written: str = "") -> bool:
+        """Returns whether a written date stands: a real one, not later.
+
+        Args:
+            written: The date the header writes.
+
+        Returns:
+            True when it is a real date on or before the snapshot's.
+        """
+        # log.debug("Reads the written date, which may not be one")
+        try:
+            # log.debug("Returns whether it is on or before the snapshot's date")
+            return date.fromisoformat(written) <= date.fromisoformat(self.snapshot)
+        except ValueError:
+            # log.debug("Returns that it does not stand")
+            return False
 
     # log.debug("Defines the date a header's Created on must show")
-    def created_on(self, path: str | None = None) -> str:
+    def created_on(self, path: str | None = None, written: str = "") -> str:
         """Returns the date the path was first committed, or today.
 
         Args:
             path: The file's path from the repository root. Required.
+            written: The date the file's header writes now, which
+                stands for a file a release snapshot brought.
 
         Returns:
             The date, as YYYY-MM-DD.
         """
         # log.debug("Takes the path, which the caller must give")
         path = required(path=path)
+        # log.debug("Lets the written date stand for a file the snapshot brought")
+        if path in self.kept_created and self._stands(written):
+            # log.debug("Returns the date as written")
+            return written
         # log.debug("Returns the recorded date, or today for a new file")
         return self.created.get(path, self.today)
 
     # log.debug("Defines the date a header's Last modified must show")
-    def modified_on(self, path: str | None = None) -> str:
+    def modified_on(self, path: str | None = None, written: str = "") -> str:
         """Returns today for a changed file, else the commit date.
 
         Args:
             path: The file's path from the repository root. Required.
+            written: The date the file's header writes now, which
+                stands for a file not changed since a release snapshot.
 
         Returns:
             The date, as YYYY-MM-DD.
@@ -118,6 +164,10 @@ class History:
         if path in self.dirty or path not in self.modified:
             # log.debug("Returns today's date")
             return self.today
+        # log.debug("Lets the written date stand for a file not changed since the snapshot")
+        if path in self.kept_modified and self._stands(written):
+            # log.debug("Returns the date as written")
+            return written
         # log.debug("Returns the date of its latest commit")
         return self.modified[path]
 
@@ -166,6 +216,34 @@ def _has_commits(root: Path | None = None) -> bool:
     return result.returncode == 0
 
 
+# log.debug("Defines how a repository that begins with a release snapshot is told")
+def _snapshot(root: Path | None = None) -> tuple[str, str]:
+    """Finds the release snapshot a repository begins with.
+
+    Args:
+        root: The repository root, which has a commit. Required.
+
+    Returns:
+        The hash and the date of its first commit when that commit is
+        the only one with no parent and its subject starts "Release
+        snapshot"; two empty strings otherwise.
+    """
+    # log.debug("Takes the root, which the caller must give")
+    root = required(root=root)
+    # log.debug("Lists the commits with no parent")
+    roots = _git(root, *ROOTS).splitlines()
+    # log.debug("Finds none unless exactly one commit has no parent")
+    if len(roots) != 1:
+        # log.debug("Returns no snapshot")
+        return "", ""
+    # log.debug("Splits the line into the hash and the rest")
+    commit, _, rest = roots[0].partition(" ")
+    # log.debug("Splits the rest into the date and the subject")
+    when, _, subject = rest.partition(" ")
+    # log.debug("Returns it when its subject says it is a release snapshot")
+    return (commit, when) if subject.startswith(SNAPSHOT_SUBJECT) else ("", "")
+
+
 # log.debug("Defines the list of files a commit would hold")
 def repo_files(root: Path | None = None) -> list[str]:
     """Returns tracked files plus new files that are not ignored.
@@ -205,16 +283,20 @@ def read_history(root: Path | None = None) -> History:
         if _has_commits(root)
         else ""
     )
+    # log.debug("Finds the release snapshot the repository begins with, if it does")
+    first, history.snapshot = _snapshot(root) if out else ("", "")
     # log.debug("Maps older names to the path they have now")
     alias: dict[str, str] = {}
-    # log.debug("Holds the date of the commit being read")
-    when = history.today
+    # log.debug("Holds the date of the commit being read, and whether it is the snapshot")
+    when, kept = history.today, False
     # log.debug("Walks the log one line at a time")
     for line in out.splitlines():
         # log.debug("Reads a commit's date when the line starts one")
         if line.startswith(COMMIT_MARK):
-            # log.debug("Keeps the date for the files that follow")
-            when = line[len(COMMIT_MARK) :]
+            # log.debug("Keeps the date and the hash for the files that follow")
+            when, commit = line[len(COMMIT_MARK) :].split(" ")
+            # log.debug("Notes whether this commit is the snapshot")
+            kept = bool(first) and commit == first
             # log.debug("Moves to the next line")
             continue
         # log.debug("Splits a file line into status and paths")
@@ -224,7 +306,7 @@ def read_history(root: Path | None = None) -> History:
             # log.debug("Moves to the next line")
             continue
         # log.debug("Records this file line under its current name")
-        _record(history, alias, parts, when)
+        _record(history, alias, parts, when, kept)
     # log.debug("Adds the files that differ from the last commit")
     history.dirty = _dirty(root)
     # log.debug("Gives each file renamed since the last commit the date its old name was created")
@@ -233,6 +315,10 @@ def read_history(root: Path | None = None) -> History:
         if old in history.created:
             # log.debug("Sets it")
             history.created[path] = history.created.pop(old)
+        # log.debug("Moves the mark of a file the snapshot brought the same way")
+        if old in history.kept_created:
+            # log.debug("Sets it")
+            history.kept_created = (history.kept_created - {old}) | {path}
     # log.debug("Returns the full history")
     return history
 
@@ -243,6 +329,7 @@ def _record(
     alias: dict[str, str] | None = None,
     parts: list[str] | None = None,
     when: str | None = None,
+    kept: bool = False,
 ) -> None:
     """Records one --name-status line of the log.
 
@@ -253,6 +340,8 @@ def _record(
         parts: The line split at its tabs: the status, then the path,
             or a rename's old and new paths. Required.
         when: The date of the commit the line belongs to. Required.
+        kept: Whether that commit is the release snapshot the
+            repository begins with.
     """
     # log.debug("Takes the history, which the caller must give")
     history = required(history=history)
@@ -273,13 +362,21 @@ def _record(
         # log.debug("Points the old name at the current name")
         alias[parts[1]] = current
     # log.debug("Keeps the newest date seen as the last change")
-    if status != "D":
-        # log.debug("Sets the last-changed date if none is set yet")
-        history.modified.setdefault(current, when)
+    if status != "D" and current not in history.modified:
+        # log.debug("Sets the last-changed date")
+        history.modified[current] = when
+        # log.debug("Marks a file whose last change is the snapshot itself")
+        if kept:
+            # log.debug("Adds it to the files not changed since")
+            history.kept_modified.add(current)
     # log.debug("Moves the created date back on every add")
     if status == "A":
         # log.debug("Sets the created date to this, older, commit")
         history.created[current] = when
+        # log.debug("Marks a file the snapshot brought; no commit is older, so the mark is final")
+        if kept:
+            # log.debug("Adds it to the files the snapshot brought")
+            history.kept_created.add(current)
 
 
 # log.debug("Defines the files renamed since the last commit")

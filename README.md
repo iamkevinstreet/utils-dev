@@ -7,7 +7,7 @@ small Python package that a project installs on its own, so every project takes 
 
 ## Status
 
-Release **v0.8.4**. Every package is in use by the projects below, or is about to be; 216 tests pass
+Release **v0.8.5**. Every package is in use by the projects below, or is about to be; 219 tests pass
 offline in CI, with strict mypy and no kds-standards findings. Every new project starts from the
 [project template](#starting-a-project). Tools are added as projects need them, and each package's
 README says what is next for it.
@@ -189,7 +189,7 @@ a push, so a commit made inside the window is caught only by the person or agent
 ## Testing
 
 ```sh
-make test     # 216 tests, offline, warnings as errors
+make test     # 219 tests, offline, warnings as errors
 make check    # ruff, strict mypy and kds-standards
 make audit    # pip-audit over every locked dependency
 ```

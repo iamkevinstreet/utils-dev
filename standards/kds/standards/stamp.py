@@ -6,7 +6,7 @@
 """
 Author:            Kevin Street
 Created on:        2026-10-29
-Last modified on:  2026-11-03
+Last modified on:  2026-12-06
 
 Writes headers: adds a whole header to a file that has none, and
 refreshes an existing header's title and dates from git, so a moved
@@ -210,10 +210,14 @@ def refresh(
     lines = widened.splitlines()
     # log.debug("Redraws the title line, keeping the style's prefix")
     lines[found.title_line] = _prefixed(hdr.title_line(path), lines[found.title_line])
-    # log.debug("Rewrites the Created on line with git's date")
-    lines[found.created_line] = _dated(lines[found.created_line], history.created_on(path))
-    # log.debug("Rewrites the Last modified on line with git's date")
-    lines[found.modified_line] = _dated(lines[found.modified_line], history.modified_on(path))
+    # log.debug("Rewrites the Created on line with git's date, or leaves one a snapshot brought")
+    lines[found.created_line] = _dated(
+        lines[found.created_line], history.created_on(path, found.created)
+    )
+    # log.debug("Rewrites the Last modified on line with git's date, the same way")
+    lines[found.modified_line] = _dated(
+        lines[found.modified_line], history.modified_on(path, found.modified)
+    )
     # log.debug("Recentres every section banner's name")
     for banner in sec.find_banners(lines, found.last + 1, style):
         # log.debug("Redraws the banner's name line, keeping the style's prefix")

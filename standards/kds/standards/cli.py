@@ -153,7 +153,10 @@ def check_file(
         return [*found, Finding(path, 1, parsing.RULE, problem)]
     # log.debug("Adds the findings about the header's values")
     found += parsing.check_fields(
-        header, path, history.created_on(path), history.modified_on(path)
+        header,
+        path,
+        history.created_on(path, header.created),
+        history.modified_on(path, header.modified),
     )
     # log.debug("Adds the section and language rules")
     return found + _check_body(path, text, style, header.last + 1, local_names)

@@ -4,6 +4,21 @@ Each release names the commit projects pin; nothing installs from `main`. The v0
 folded into v0.3.0 when this repository's history was rewritten on Oct 29, 2026, so they have no
 commit of their own: pin v0.3.0 or later.
 
+## v0.8.5, Dec 6, 2026
+
+The code standard understands a repository that begins with a release snapshot of an existing
+project.
+
+- **standards:** when a repository's first commit is the only one with no parent and its subject
+  starts "Release snapshot", the history behind it is kept somewhere else, and git there cannot say
+  when the files that commit brought were made. Their header dates now stand as written: "Created
+  on" always, and "Last modified on" until the file changes again, each a real date no later than
+  the snapshot's. From that commit on dates follow git as before, so a later change sets "Last
+  modified on" and a file added later is new. `check` and `stamp` agree on it. Without this, a
+  snapshot's first check would have asked for every file to be dated the day of the snapshot,
+  which would say the work was made that day. In any other repository nothing changes.
+- **All packages** move to 0.8.5 together. 219 tests.
+
 ## v0.8.4, Dec 6, 2026
 
 Pin: `1dfd621b9d800ad619d9332540b71a3719955ef0`

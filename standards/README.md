@@ -57,6 +57,14 @@ deleted one, as git's own rename detection judges, keeps the deleted one's "Crea
 repository with no commit yet, every file is new, so `stamp` and `check` run before the first
 commit.
 
+A repository may begin with a release snapshot of an existing project: a first commit, the only
+one with no parent, whose subject starts "Release snapshot". The history behind that commit is
+kept somewhere else, so git here cannot say when its files were made. For a file that commit
+brought, "Created on" stands as the header writes it, and so does "Last modified on" until the
+file changes again; each must be a real date no later than the snapshot's. From that commit on,
+dates follow git as in any repository: a later change sets "Last modified on", and a file added
+later is new.
+
 No rule reads vendored or built folders (`vendor/`, `node_modules/`, `dist/`), files `.gitattributes`
 marks `linguist-generated`, or a project template in `template/` at the root, which is checked once
 rendered.
