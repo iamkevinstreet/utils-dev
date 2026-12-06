@@ -6,6 +6,8 @@ commit of their own: pin v0.3.0 or later.
 
 ## v0.8.4, Dec 6, 2026
 
+Pin: `1dfd621b9d800ad619d9332540b71a3719955ef0`
+
 The project template no longer asks which industry a project serves, and a new project's README
 opens with its description alone, where it went on to name an audience: "For legal businesses.",
 or "For businesses." when the answer was any. Copier asks five questions now. A project already
