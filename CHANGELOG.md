@@ -6,6 +6,8 @@ commit of their own: pin v0.3.0 or later.
 
 ## v0.8.5, Dec 6, 2026
 
+Pin: `2377aec758c7995a8affabbd64575d6265d4dba8`
+
 The code standard understands a repository that begins with a release snapshot of an existing
 project.
 
