@@ -1,4 +1,4 @@
-########################################################################
+{% raw %}########################################################################
 #                                                                      #
 #               .github/workflows/dependency-updates.yml               #
 #                                                                      #
@@ -15,6 +15,10 @@
 # is labelled "needs a person" and waits until the label is removed. One
 # that changes a workflow waits for the DEPENDENCY_UPDATES_TOKEN secret,
 # a token allowed to push workflows.
+#
+# Every job checks the permitted hours first, and does not start when it
+# could still be running on a weekday between 7:00 AM and 5:00 PM in
+# Chicago.
 
 name: dependency-updates
 
@@ -57,6 +61,10 @@ jobs:
       pr: ${{ steps.apply.outputs.pr }}
       sha: ${{ steps.apply.outputs.sha }}
     steps:
+      - uses: iamkevinstreet/utils/hours@{% endraw %}{{ utils_commit }}{% raw %}
+        with:
+          minutes: 45  # the whole run: this job, the checks, then landing
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           ref: main
@@ -138,6 +146,10 @@ jobs:
       contents: write
       pull-requests: write
     steps:
+      - uses: iamkevinstreet/utils/hours@{% endraw %}{{ utils_commit }}{% raw %}
+        with:
+          minutes: 5
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           ref: main
@@ -177,6 +189,9 @@ jobs:
       issues: write
       pull-requests: write
     steps:
+      - uses: iamkevinstreet/utils/hours@{% endraw %}{{ utils_commit }}{% raw %}
+        with:
+          minutes: 5
       - name: Label the pull request for a person
         env:
           GH_TOKEN: ${{ github.token }}
@@ -189,3 +204,4 @@ jobs:
             --description "The checks failed with this update; a person has to fix it" 2>/dev/null || true
           gh pr edit "$PR" --add-label "$LABEL"
           gh pr comment "$PR" --body "The checks failed with this update applied to main, so it was not landed: $RUN_URL. Fix it, then remove the \"$LABEL\" label and the next run tries again."
+{% endraw %}

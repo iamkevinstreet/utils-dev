@@ -4,6 +4,33 @@ Each release names the commit projects pin; nothing installs from `main`. The v0
 folded into v0.3.0 when this repository's history was rewritten on Oct 29, 2026, so they have no
 commit of their own: pin v0.3.0 or later.
 
+## v0.8.2, Dec 6, 2026
+
+Three checks every repository now runs. Each is a subcommand of `kds-standards` and an action a
+workflow can use before anything is installed, written on Python's standard library alone.
+
+- **Permitted hours:** development, builds, tests, licence scans, deployments and data refreshes
+  run only outside weekdays 7:00 AM to 5:00 PM in America/Chicago. `kds-standards hours --minutes N`
+  passes only when that window is closed and stays closed for N minutes and a 15-minute reserve,
+  counted as real time across both clock changes. The `hours` action runs it as a job's first
+  step, and `kds-standards check` has a new rule, `hours`: a workflow job needs a timeout and that
+  first step, asking for at least the timeout. A job that calls another workflow, or is marked
+  `# hours: exempt` with its reason, is left alone.
+- **Dependency licences:** `kds-standards licences` and the `licences` action list the licence of
+  every installed Python package and every package an npm lockfile names, and fail on one outside
+  the allowed list that no person has reviewed. `config/licences.toml` records the packages
+  reviewed and the ones still waiting. It reads what packages declare, not licence texts, and a
+  pass is not a finding about ownership.
+- **Sign-offs:** `kds-standards dco` and the `dco` action check that each commit in a range ends
+  with a `Signed-off-by` line naming its author or committer. The `DCO` file is the Developer
+  Certificate of Origin, version 1.1, and the README says what a sign-off is and is not.
+- **Project template:** every job in its workflows starts with the hours check, at the toolkit
+  commit the project pins, and Dependabot's weekly updates run on Saturday at 6:00 AM in Chicago.
+- **This repository:** its own workflows do the same; CI lists its licences, where one package
+  waits for review (`jinja2-ansible-filters`, GPL-3.0, which Copier requires); and pull requests
+  from other people are checked for sign-offs.
+- **All packages** move to 0.8.2 together. 216 tests.
+
 ## v0.8.1, Dec 2, 2026
 
 Pin: `e2ee44b8623b73058d999a59641db73f14589a9c`

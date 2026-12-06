@@ -5,11 +5,15 @@
 ########################################################################
 # Author:            Kevin Street
 # Created on:        2026-10-14
-# Last modified on:  2026-11-09
+# Last modified on:  2026-12-06
 #
 # Every push and pull request: secrets scan, lint, types, the code
 # standard, tests, installs and an audit. The dependency-updates
 # workflow runs the same checks on the commit it is about to land.
+#
+# Every job checks the permitted hours first, and does not start when it
+# could still be running on a weekday between 7:00 AM and 5:00 PM in
+# Chicago.
 
 name: ci
 
@@ -45,6 +49,10 @@ jobs:
           fetch-depth: 0  # the secrets scan and the header dates read all of history
           persist-credentials: false
 
+      - uses: ./hours
+        with:
+          minutes: 15
+
       - name: Secrets scan (whole history)
         run: |
           archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
@@ -79,3 +87,8 @@ jobs:
 
       - name: Known vulnerabilities in dependencies
         run: make audit PY=python
+
+      - name: Licences of every installed dependency
+        uses: ./licences
+        with:
+          python: python

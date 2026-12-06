@@ -5,7 +5,7 @@
 ########################################################################
 # Author:            Kevin Street
 # Created on:        2026-11-05
-# Last modified on:  2026-11-05
+# Last modified on:  2026-12-06
 #
 # Lands Dependabot's updates as Kevin's own commits, one pull request a
 # run, every weekday. It applies the oldest open one to main, refreshes
@@ -15,6 +15,10 @@
 # is labelled "needs a person" and waits until the label is removed. One
 # that changes a workflow waits for the DEPENDENCY_UPDATES_TOKEN secret,
 # a token allowed to push workflows.
+#
+# Every job checks the permitted hours first, and does not start when it
+# could still be running on a weekday between 7:00 AM and 5:00 PM in
+# Chicago.
 
 name: dependency-updates
 
@@ -62,6 +66,10 @@ jobs:
           ref: main
           fetch-depth: 0
           token: ${{ secrets.DEPENDENCY_UPDATES_TOKEN || github.token }}
+
+      - uses: ./hours
+        with:
+          minutes: 45  # the whole run: this job, the checks, then landing
 
       - name: Apply the oldest open update as Kevin's commit
         id: apply
@@ -144,6 +152,10 @@ jobs:
           fetch-depth: 0
           token: ${{ secrets.DEPENDENCY_UPDATES_TOKEN || github.token }}
 
+      - uses: ./hours
+        with:
+          minutes: 5
+
       - name: Move main to the checked commit
         env:
           GH_TOKEN: ${{ github.token }}
@@ -175,8 +187,17 @@ jobs:
     timeout-minutes: 5
     permissions:
       issues: write
+      contents: read
       pull-requests: write
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./hours
+        with:
+          minutes: 5
+
       - name: Label the pull request for a person
         env:
           GH_TOKEN: ${{ github.token }}

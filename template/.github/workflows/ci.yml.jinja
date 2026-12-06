@@ -1,4 +1,4 @@
-########################################################################
+{% raw %}########################################################################
 #                                                                      #
 #                       .github/workflows/ci.yml                       #
 #                                                                      #
@@ -11,6 +11,10 @@
 # dependency-updates workflow on the commit it is about to land: the
 # secrets scan, lint, types, the code standard, the offline tests and
 # the audit; the DAG tests; and the dbt build on DuckDB with its docs.
+#
+# Every job checks the permitted hours first, and does not start when it
+# could still be running on a weekday between 7:00 AM and 5:00 PM in
+# Chicago.
 
 name: ci
 
@@ -44,6 +48,10 @@ jobs:
       GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
       RUNTIME__DLTHUB_TELEMETRY: "false"
     steps:
+      - uses: iamkevinstreet/utils/hours@{% endraw %}{{ utils_commit }}{% raw %}
+        with:
+          minutes: 20
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           ref: ${{ inputs.ref }}
@@ -83,6 +91,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - uses: iamkevinstreet/utils/hours@{% endraw %}{{ utils_commit }}{% raw %}
+        with:
+          minutes: 20
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           ref: ${{ inputs.ref }}
@@ -108,6 +120,10 @@ jobs:
     env:
       RUNTIME__DLTHUB_TELEMETRY: "false"
     steps:
+      - uses: iamkevinstreet/utils/hours@{% endraw %}{{ utils_commit }}{% raw %}
+        with:
+          minutes: 20
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           ref: ${{ inputs.ref }}
@@ -129,3 +145,4 @@ jobs:
 
       - name: The docs site, with its lineage graph
         run: make docs
+{% endraw %}

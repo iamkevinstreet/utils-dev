@@ -19,7 +19,13 @@ kds-standards stamp [files]          # rewrite header titles, dates, banners and
 kds-standards header <file> --description "What the file is for."   # add a header
 kds-standards trace on <path>        # turn the logger lines on in a working copy
 kds-standards trace off <path>       # and off again before committing
+kds-standards hours --minutes 30     # may a 30-minute job start now, outside the restricted hours?
+kds-standards licences --reviewed config/licences.toml   # every dependency's licence
+kds-standards dco --range main..HEAD # is each commit signed off by who made it?
 ```
+
+`hours`, `licences` and `dco` use Python's standard library alone, so a workflow can also run each
+as an action, before anything is installed: `iamkevinstreet/utils/hours`, `licences` and `dco`.
 
 ```text
 backend/src/grounded_qa/answer.py:42: logger-line: needs a logger line directly above it
@@ -41,6 +47,7 @@ backend/src/grounded_qa/answer.py:1: header: Last modified on must be 2026-10-29
 | `width` | code over 99 characters, or a comment or docstring over 72 |
 | `literal` | a string or number repeats inside functions instead of being a named constant |
 | `layout` | a file is over 500 lines or too deep; a required file, folder README or ignore rule is missing |
+| `hours` | a workflow job has no `timeout-minutes`, or its first step, after any checkout, is not the permitted-hours check asking for at least that long; a job that calls another workflow, or is marked `# hours: exempt` with its reason, is left alone |
 | `docs` | a Markdown file other than a README.md, the root CHANGELOG.md and SECURITY.md, or data under `data/` or a site's `src/content/`; a link in a published file to something the repository does not hold |
 
 Dates come from git, following renames: "Created on" is the first commit that held the file, "Last

@@ -6,11 +6,13 @@
 """
 Author:            Kevin Street
 Created on:        2026-10-29
-Last modified on:  2026-11-09
+Last modified on:  2026-12-06
 
 The kds-standards command: checks a repository against the code
 standard, stamps headers with their paths and dates, adds a header to a
-new file, and switches the logger lines on and off.
+new file, switches the logger lines on and off, says whether work may
+start now, outside the restricted hours, lists every dependency's
+licence, and checks that a contributor's commits are signed off.
 """
 
 ########################################################################
@@ -33,10 +35,13 @@ from kds.args import required
 from kds.standards import (
     config,
     constants,
+    dco,
     docs,
+    hours,
     jsrules,
     jssections,
     layout,
+    licences,
     parsing,
     pyfuncs,
     pylines,
@@ -44,6 +49,7 @@ from kds.standards import (
     pysections,
     stamp,
     toggle,
+    workflows,
 )
 from kds.standards import header as hdr
 from kds.standards import sections as sec
@@ -82,6 +88,12 @@ CHECK = "check"
 STAMP = "stamp"
 # log.debug("Names the header subcommand")
 HEADER = "header"
+# log.debug("Names each tool that needs no repository, with its options, command and help")
+TOOLS = {
+    "hours": (hours.add_arguments, hours.command, hours.HELP),
+    "licences": (licences.add_arguments, licences.command, licences.HELP),
+    "dco": (dco.add_arguments, dco.command, dco.HELP),
+}
 # log.debug("Names the state that turns logger lines on")
 ON = "on"
 # log.debug("Names the path argument check and trace share")
@@ -125,6 +137,8 @@ def check_file(
     text = (root / path).read_text(encoding=ENCODING, errors=ERRORS)
     # log.debug("Starts with the depth and length rules")
     found = layout.check_depth(path, projects) + layout.check_length(path, text)
+    # log.debug("Adds the permitted-hours rule, which reads only workflows")
+    found += workflows.check_hours(path, text)
     # log.debug("Finds the file's header style, if it carries one")
     style = hdr.style_for(path)
     # log.debug("Returns the layout findings for a file with no header")
@@ -343,7 +357,7 @@ def run_stamp(root: Path | None = None, paths: list[str] | None = None) -> int:
 
 # log.debug("Defines the parser for the command line")
 def _parser() -> argparse.ArgumentParser:
-    """Builds the argument parser with its four subcommands.
+    """Builds the argument parser with its seven subcommands.
 
     Returns:
         The parser.
@@ -370,6 +384,10 @@ def _parser() -> argparse.ArgumentParser:
     trace.add_argument("state", choices=[ON, "off"])
     # log.debug("Adds the path argument")
     trace.add_argument(PATH, nargs="?", default=".")
+    # log.debug("Adds hours, licences and dco, each with its own options")
+    for name, (add_options, _, about) in TOOLS.items():
+        # log.debug("Adds this tool's subcommand and options")
+        add_options(sub.add_parser(name, help=about))
     # log.debug("Returns the finished parser")
     return parser
 
@@ -382,10 +400,16 @@ def main(argv: list[str] | None = None) -> int:
         argv: The command's arguments; the process's own when None.
 
     Returns:
-        0 on success, 1 when check found anything or header failed.
+        0 on success; 1 when check found anything, header failed, or
+        hours, licences or dco refused; 2 when hours was given a bad
+        option.
     """
     # log.debug("Reads the arguments")
     args = _parser().parse_args(argv)
+    # log.debug("Runs hours, licences or dco, which need no repository walk")
+    if args.command in TOOLS:
+        # log.debug("Returns that tool's status")
+        return TOOLS[args.command][1](args)
     # log.debug("Uses the current folder as the repository root")
     root = Path.cwd()
     # log.debug("Runs check and prints each finding")

@@ -7,7 +7,7 @@ small Python package that a project installs on its own, so every project takes 
 
 ## Status
 
-Release **v0.8.1**. Every package is in use by the projects below, or is about to be; 188 tests pass
+Release **v0.8.2**. Every package is in use by the projects below, or is about to be; 216 tests pass
 offline in CI, with strict mypy and no kds-standards findings. Every new project starts from the
 [project template](#starting-a-project). Tools are added as projects need them, and each package's
 README says what is next for it.
@@ -164,10 +164,33 @@ and each package's README lists the settings it reads: [logs](logs/README.md) an
   `kds-standards trace off <path>` turns them off again before you commit.
 There is no service to run here, so there is no runbook; each project that runs one has its own.
 
+## Permitted hours
+
+Development, builds, tests, licence scans, deployments and data refreshes run only outside one
+window: weekdays from 7:00 AM until 5:00 PM in America/Chicago. Three things here hold every
+repository to it.
+
+- **`kds-standards hours --minutes N`** says whether a job that may take N minutes can start now. It
+  passes only when the window is closed and stays closed for those minutes and a 15-minute reserve
+  after them, so a job that starts can end, and be checked or undone, before the window opens. It
+  reads the zone's own rules, so both clock changes are counted as real time.
+- **The `hours` action** runs the same check as a workflow job's first step, before anything is
+  installed: `uses: iamkevinstreet/utils/hours@<commit>` with `minutes:` set to the job's
+  `timeout-minutes`. The check refuses a start the window would catch, and the timeout stops a job
+  that overruns.
+- **`kds-standards check`** fails a workflow whose job has no timeout or does not start with the
+  check. A job that only calls another workflow is left to that workflow's jobs, and a job marked
+  `# hours: exempt` with its reason is left alone: CodeQL's scan, a security control, and the
+  sign-off check, which reads commit messages and builds nothing.
+
+What this does not control: GitHub may start a scheduled workflow late, which the check allows for;
+Dependabot opens a security update when an advisory appears, at any hour; and nothing on GitHub stops
+a push, so a commit made inside the window is caught only by the person or agent making it.
+
 ## Testing
 
 ```sh
-make test     # 188 tests, offline, warnings as errors
+make test     # 216 tests, offline, warnings as errors
 make check    # ruff, strict mypy and kds-standards
 make audit    # pip-audit over every locked dependency
 ```
@@ -184,6 +207,24 @@ personal data by default. Dependencies are locked with hashes and audited in CI;
 to commit SHAs; gitleaks scans every commit and the whole history; CodeQL scans the code. To report a
 vulnerability, see [SECURITY.md](SECURITY.md).
 
+## Dependency licences
+
+`kds-standards licences` lists the licence of every dependency, direct and transitive: Python's from
+the packages installed in the environment it runs in, npm's from a `package-lock.json`. The
+`licences` action runs it in CI on every push and pull request, and fails when a licence is outside
+the allowed list and no person has reviewed the package. `config/licences.toml` holds the
+exceptions: `[reviewed]` for packages a person has decided to keep, each with the reason, and
+`[waiting]` for ones found and not yet decided, which pass with a warning.
+
+What it covers: every installed Python package and every locked npm package, by the licence each
+declares about itself. What it does not: licence texts are not read; system libraries, GitHub
+Actions and what a hosted runner brings are not listed; and a pass means nothing new needs a look,
+not that anything is owned or cleared.
+
+At this release it lists 116 packages here, and one waits for review: `jinja2-ansible-filters`,
+under GPL-3.0, which Copier requires to render the project template. No package here imports or
+ships it.
+
 ## Project layout
 
 ```
@@ -194,12 +235,16 @@ utils/
 ├── evals/         kds.evals: cases, metrics, runner, reports, judge
 ├── synthetic/     kds.synthetic: made-up names and PDFs
 ├── pipelines/     kds.pipelines: warehouse settings, dlt loads, dbt runs, the command
-├── standards/     kds.standards: the kds-standards checker
+├── standards/     kds.standards: the kds-standards checker, with hours, licences and dco
 ├── diagrams/      kds.diagrams: the kds-diagrams renderer
-├── config/        config.toml: every shared setting at its default; .env.example
+├── hours/         the action that stops a job inside the restricted hours
+├── licences/      the action that lists every dependency's licence
+├── dco/           the action that checks a pull request's sign-offs
+├── config/        config.toml: every shared setting at its default; .env.example; licences.toml
 ├── template/      the project template every project starts from; copier.yml asks its questions
 ├── docs/          diagrams.toml and the two SVGs it draws
-└── .github/       CI, CodeQL, Dependabot and the workflow that lands its updates, CODEOWNERS
+└── .github/       CI, CodeQL, the sign-off check, Dependabot and the workflow that lands its
+                   updates, CODEOWNERS
 ```
 
 Each package folder holds its own `pyproject.toml`, `README.md`, `kds/<name>/` and `tests/`; the
@@ -207,6 +252,22 @@ root `tests/` holds the packaging and template tests. All of
 them share the `kds` namespace, so a project imports `from kds.logs import get_logger` whichever
 packages it installed. Tests run from the root, where `pyproject.toml` puts every package on the
 path.
+
+## Contributing
+
+Changes come in as pull requests. Every commit in one must be signed off under the
+[Developer Certificate of Origin](DCO), version 1.1: its message ends with a line
+`Signed-off-by: Your Name <you@example.com>` that names the commit's author, which
+`git commit --signoff` adds. The `dco` workflow checks each pull request from another person.
+
+A sign-off is your own statement that you wrote the contribution, or otherwise have the right to
+submit it, under this repository's licence, Apache-2.0. It does not transfer ownership: you keep the
+copyright in what you wrote. Neither the line nor the check proves the statement true or the title
+to the work clean. Commits made before this policy carry no sign-off, and none is added after the
+fact.
+
+A pull request's checks do not start on a weekday between 7:00 AM and 5:00 PM in Chicago; they run
+when it is pushed to, or run again, outside those hours.
 
 ## Changelog and license
 

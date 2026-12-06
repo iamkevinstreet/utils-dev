@@ -5,10 +5,13 @@
 ########################################################################
 # Author:            Kevin Street
 # Created on:        2026-10-29
-# Last modified on:  2026-12-02
+# Last modified on:  2026-12-06
 #
 # CodeQL code scanning of the Python on every push, pull request and
 # week.
+#
+# The scan is a security control, so it is not held to the permitted
+# hours.
 
 name: codeql
 
@@ -24,6 +27,7 @@ permissions:
 
 jobs:
   analyze:
+    # hours: exempt, a security scan, which may run at any hour
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
