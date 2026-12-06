@@ -6,7 +6,7 @@
 """
 Author:            Kevin Street
 Created on:        2026-11-09
-Last modified on:  2026-11-10
+Last modified on:  2026-12-06
 
 Tests the project template by rendering it as `copier copy` renders a
 new project, from copier.yml and template/ alone, then committing the
@@ -67,7 +67,6 @@ ANSWERS: Final = {
     "project_name": "Sample charges",
     "repo": "sample-charges",
     "description": "A sample project, rendered by the template's test.",
-    "industry": "legal",
     "utils_commit": "0" * 40,
 }
 # log.debug("Lists the package folders the project's tests import, as its pins install them")

@@ -4,6 +4,16 @@ Each release names the commit projects pin; nothing installs from `main`. The v0
 folded into v0.3.0 when this repository's history was rewritten on Oct 29, 2026, so they have no
 commit of their own: pin v0.3.0 or later.
 
+## v0.8.4, Dec 6, 2026
+
+The project template no longer asks which industry a project serves, and a new project's README
+opens with its description alone, where it went on to name an audience: "For legal businesses.",
+or "For businesses." when the answer was any. Copier asks five questions now. A project already
+made from the template keeps its README as it stands until someone edits it, and its answers file
+names an industry no question asks for any more, a line Copier drops at the next update.
+
+- **All packages** move to 0.8.4 together. 216 tests.
+
 ## v0.8.3, Dec 6, 2026
 
 Pin: `e952d0f4140e05a131fabb2583c5ce272373012f`

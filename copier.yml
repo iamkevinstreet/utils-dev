@@ -5,7 +5,7 @@
 ########################################################################
 # Author:            Kevin Street
 # Created on:        2026-11-09
-# Last modified on:  2026-11-15
+# Last modified on:  2026-12-06
 #
 # The project template. `copier copy` starts a project from template/
 # with the same layers, settings, command, checks and CI as every
@@ -104,19 +104,6 @@ description:
     {% elif '"' in description or '\\' in description %}
     No double quotes or backslashes: the description is written into pyproject.toml
     {% endif %}
-
-industry:
-  type: str
-  help: The industry the project serves
-  choices:
-    Legal: legal
-    Healthcare: healthcare
-    Manufacturing: manufacturing
-    Retail: retail
-    Tech: tech
-    Consulting: consulting
-    Any business: any
-  default: any
 
 utils_commit:
   type: str
