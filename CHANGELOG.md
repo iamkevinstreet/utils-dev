@@ -6,6 +6,8 @@ commit of their own: pin v0.3.0 or later.
 
 ## v0.8.3, Dec 6, 2026
 
+Pin: `e952d0f4140e05a131fabb2583c5ce272373012f`
+
 Two mends found by v0.8.2's first run in CI.
 
 - **The toolkit's own lock:** `requirements-dev.txt` moves `filelock` from 4.2.4 to 4.3.2. The
