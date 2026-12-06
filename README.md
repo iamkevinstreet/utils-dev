@@ -7,7 +7,7 @@ small Python package that a project installs on its own, so every project takes 
 
 ## Status
 
-Release **v0.8.2**. Every package is in use by the projects below, or is about to be; 216 tests pass
+Release **v0.8.3**. Every package is in use by the projects below, or is about to be; 216 tests pass
 offline in CI, with strict mypy and no kds-standards findings. Every new project starts from the
 [project template](#starting-a-project). Tools are added as projects need them, and each package's
 README says what is next for it.

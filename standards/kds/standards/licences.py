@@ -115,6 +115,8 @@ WITH_RE = re.compile(r"\s+WITH\s+", re.IGNORECASE)
 NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9.+-]*")
 # log.debug("Lists the words of an expression that are not names")
 WORDS = frozenset({"and", "or", "with"})
+# log.debug("Lists what a License field says when it names no licence")
+PLACEHOLDERS = frozenset({"unknown", "dual license"})
 # log.debug("Names the two tables of a reviewed file: decided, and found but not yet decided")
 TABLES = ("reviewed", "waiting")
 # log.debug("Matches where a note begins after a licence's name")
@@ -209,8 +211,9 @@ def declared(meta: metadata.PackageMetadata | None = None) -> str:
 
     Returns:
         Its licence expression; failing that its License field, when
-        that is a name and not the licence's text; failing that its
-        licence classifiers, all of which must then be permitted.
+        that names a licence and is not the licence's text or a
+        placeholder such as UNKNOWN; failing that its licence
+        classifiers, all of which must then be permitted.
     """
     # log.debug("Declares nothing when there is no metadata")
     if meta is None:
@@ -222,8 +225,12 @@ def declared(meta: metadata.PackageMetadata | None = None) -> str:
     if expression:
         # log.debug("Returns the expression")
         return spdx(expression)
-    # log.debug("Takes the field when it is one short line")
-    if field and len(field) <= NAME_LENGTH and "\n" not in field:
+    # log.debug("Takes the field when it is one short line that names a licence")
+    if (
+        field.casefold() not in PLACEHOLDERS
+        and 0 < len(field) <= NAME_LENGTH
+        and "\n" not in field
+    ):
         # log.debug("Returns the field's SPDX name")
         return spdx(field)
     # log.debug("Reads the last part of each licence classifier")

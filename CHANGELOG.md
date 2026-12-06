@@ -4,6 +4,19 @@ Each release names the commit projects pin; nothing installs from `main`. The v0
 folded into v0.3.0 when this repository's history was rewritten on Oct 29, 2026, so they have no
 commit of their own: pin v0.3.0 or later.
 
+## v0.8.3, Dec 6, 2026
+
+Two mends found by v0.8.2's first run in CI.
+
+- **The toolkit's own lock:** `requirements-dev.txt` moves `filelock` from 4.2.4 to 4.3.2. The
+  dependency audit reported 17 advisories against 4.2.4, all published since the last release was
+  checked, and all mended by 4.3.0; 4.3.2 is the latest release that has been out a week. No
+  package's code or version range changes for it.
+- **Dependency licences:** a `License` field that names no licence (`UNKNOWN`, `Dual License`) now
+  gives way to the package's licence classifiers, as a field holding the licence's whole text
+  already did. `lockfile`, `isoduration` and `python-dateutil` are read correctly for it.
+- **All packages** move to 0.8.3 together. 216 tests.
+
 ## v0.8.2, Dec 6, 2026
 
 Pin: `a280c3ee2b6a056d2fdfcde1b29ac733bb61d829`

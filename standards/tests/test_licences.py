@@ -137,6 +137,13 @@ def test_a_python_licence_comes_from_expression_field_or_classifiers() -> None:
         )
         == "MIT"
     )
+    # log.debug("Checks a field that names no licence gives way to the classifiers too")
+    assert (
+        licences.declared(
+            meta(License="UNKNOWN", Classifier=["License :: OSI Approved :: ISC License (ISCL)"])
+        )
+        == "ISC"
+    )
     # log.debug("Checks nothing declared, and no metadata, are unknown")
     assert [licences.declared(meta(Name="x")), licences.declared(None)] == ["UNKNOWN"] * 2
 
