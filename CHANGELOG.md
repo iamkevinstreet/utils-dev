@@ -6,6 +6,8 @@ commit of their own: pin v0.3.0 or later.
 
 ## v0.8.2, Dec 6, 2026
 
+Pin: `a280c3ee2b6a056d2fdfcde1b29ac733bb61d829`
+
 Three checks every repository now runs. Each is a subcommand of `kds-standards` and an action a
 workflow can use before anything is installed, written on Python's standard library alone.
 
